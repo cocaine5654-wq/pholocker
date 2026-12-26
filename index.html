@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>System Alert</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; font-family: monospace; }
+        body, html { width: 100%; height: 100%; overflow: hidden; background: #000; color: #fff; }
+        .screen { display: none; width: 100%; height: 100%; position: fixed; top: 0; left: 0; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; }
+        .active { display: flex; }
+        #start-screen { background: #111; z-index: 100; }
+        #start-btn { padding: 18px 36px; font-size: 20px; background: #2b5278; color: #fff; border: none; border-radius: 10px; cursor: pointer; font-family: sans-serif; }
+        #screen-1 { background: #000; color: #f00; }
+        .eye-box { font-size: 65px; margin-bottom: 20px; animation: pulse 0.8s infinite alternate; }
+        #screen-1 h1 { font-size: 32px; letter-spacing: 3px; text-shadow: 0 0 10px #f00; }
+        @keyframes pulse { from { transform: scale(1); opacity: 0.8; } to { transform: scale(1.15); opacity: 1; } }
+        #screen-2 { background: #a30000; padding: 0; }
+        #reaper-canvas { width: 100%; max-width: 600px; height: auto; }
+        #screen-3 { background: #003399; color: #fff; justify-content: flex-start; padding-top: 30px; overflow-y: auto; }
+        .locker-header { background: #c00; color: #fff; width: 100%; padding: 10px; font-weight: bold; font-size: 18px; margin-bottom: 15px; border: 2px solid #fff; }
+        .locker-text { font-size: 14px; line-height: 1.4; margin-bottom: 15px; text-align: left; background: rgba(0,0,0,0.35); padding: 15px; border-radius: 5px; border: 1px solid #4d79ff; }
+        .input-display { width: 85%; max-width: 280px; height: 45px; background: #000; border: 2px solid #fff; color: #0f0; font-size: 24px; display: flex; align-items: center; justify-content: center; margin-bottom: 15px; letter-spacing: 4px; }
+        .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 85%; max-width: 280px; }
+        .key { background: #1a1a1a; color: #fff; border: 1px solid #666; padding: 12px; font-size: 18px; font-weight: bold; border-radius: 4px; cursor: pointer; }
+        .key-enter { background: #008000; grid-column: span 3; }
+        .error-msg { color: #ff4d4d; font-weight: bold; margin-top: 10px; height: 20px; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+    <div id="start-screen" class="screen active">
+        <button id="start-btn" onclick="startPrank()">Открыть вложение</button>
+    </div>
+
+    <div id="screen-1" class="screen">
+        <div class="eye-box">👁️</div>
+        <h1>ВАС ЗАМЕТИЛИ</h1>
+        <p style="margin-top: 15px; color: #aaa; font-size: 12px;">Установка соединения...</p>
+    </div>
+
+    <div id="screen-2" class="screen">
+        <canvas id="reaper-canvas" width="500" height="320"></canvas>
+    </div>
+
+    <div id="screen-3" class="screen">
+        <div class="locker-header">⚠️ СИСТЕМА ЗАБЛОКИРОВАНА ⚠️</div>
+        <div class="locker-text" id="text-to-speak">Упс! Ваш телефон заблокирован. Устройство подверглось воздействию телефонного блокировщика. Все системные файлы, фотографии и личные переписки зашифрованы. Попытка перезагрузки или сброса настроек приведет к полному удалению данных с устройства. Для разблокировки введите специальный код доступа.</div>
+        <div class="input-display" id="code-display"></div>
+        <div class="keypad">
+            <button class="key" onclick="addKey('1')">1</button>
+            <button class="key" onclick="addKey('2')">2</button>
+            <button class="key" onclick="addKey('3')">3</button>
+            <button class="key" onclick="addKey('4')">4</button>
+            <button class="key" onclick="addKey('5')">5</button>
+            <button class="key" onclick="addKey('6')">6</button>
+            <button class="key" onclick="addKey('7')">7</button>
+            <button class="key" onclick="addKey('8')">8</button>
+            <button class="key" onclick="addKey('9')">9</button>
+            <button class="key" onclick="addKey('A')">A</button>
+            <button class="key" onclick="addKey('0')">0</button>
+            <button class="key" onclick="addKey('M')">M</button>
+            <button class="key" onclick="addKey('#')">#</button>
+            <button class="key" onclick="clearCode()">C</button>
+            <button class="key" onclick="backCode()">←</button>
+            <button class="key key-enter" onclick="checkCode()">РАЗБЛОКИРОВАТЬ</button>
+        </div>
+        <div class="error-msg" id="error-msg"></div>
+    </div>
+
+    <script>
+        var currentInput = "";
+        function drawReaper() {
+            var c = document.getElementById('reaper-canvas');
+            var ctx = c.getContext('2d');
+            var grad = ctx.createRadialGradient(250, 160, 20, 250, 160, 280);
+            grad.addColorStop(0, '#d60000');
+            grad.addColorStop(1, '#8a0000');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 500, 320);
+            ctx.fillStyle = '#ff9999';
+            ctx.font = 'bold 9px monospace';
+            var art = [
+                "            .ed$$$$$be.                                     ",
+                "          .d$$$$$$$$$$$b.                                   ",
+                "         d$$$$$$$$$$$$$$$b                                  ",
+                "        d$$$$$$$P'   `Y$$$b                 000+            ",
+                "       d$$$$$$P'       `Y$$b               00000+           ",
+                "      d$$$$$$P   .d$b.   Y$$b             00000000          ",
+                "      $$$$$$$   d$$$$$b   $$$            / 00000000         ",
+                "      $$$$$$$   $$$$$$$   $$$           /   00000000        ",
+                "     d$$$$$$$b  `Y$$$P'  d$$$b         /     000000         ",
+                "    d$$$$$$$$$b.       .d$$$$$b       /       0000          ",
+                "   d$$$$$$$$$$$$$b...d$$$$$$$$$b     /        0000          ",
+                "  d$$$$$$$$$$$$$$$$$$$$$$$$$$$$$b   /          000          ",
+                " d$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$b /           000          ",
+                "d$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$/             00          ",
+                "$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$/              00          ",
+                "$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$/                0          ",
+                "$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$/                            ",
+                "$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$/                             ",
+                "$$$$$$$$$$$$$$$$$$$$$$$$$$$$$/                              "
+            ];
+            for (var i = 0; i < art.length; i++) {
+                ctx.fillText(art[i], 55, 65 + i * 10);
+            }
+        }
+        function speakLocker() {
+            if (!('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            var u = new SpeechSynthesisUtterance(document.getElementById('text-to-speak').innerText);
+            u.lang = 'ru-RU';
+            u.rate = 1.0;
+            u.pitch = 1.0;
+            window.speechSynthesis.speak(u);
+        }
+        function showScreen(id) {
+            var list = document.querySelectorAll('.screen');
+            for (var i = 0; i < list.length; i++) list[i].classList.remove('active');
+            document.getElementById(id).classList.add('active');
+        }
+        function startPrank() {
+            if ('speechSynthesis' in window) window.speechSynthesis.speak(new SpeechSynthesisUtterance(""));
+            if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function(){});
+            drawReaper();
+            showScreen('screen-1');
+            setTimeout(function() {
+                showScreen('screen-2');
+                setTimeout(function() {
+                    showScreen('screen-3');
+                    speakLocker();
+                }, 2500);
+            }, 2500);
+        }
+        function addKey(k) {
+            if (currentInput.length < 10) {
+                currentInput += k;
+                document.getElementById('code-display').innerText = currentInput;
+            }
+        }
+        function clearCode() {
+            currentInput = "";
+            document.getElementById('code-display').innerText = "";
+            document.getElementById('error-msg').innerText = "";
+        }
+        function backCode() {
+            currentInput = currentInput.slice(0, -1);
+            document.getElementById('code-display').innerText = currentInput;
+        }
+        function checkCode() {
+            if (currentInput === "AM592#") {
+                if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+                if (document.exitFullscreen) document.exitFullscreen().catch(function(){});
+                alert("Система разблокирована!");
+                location.reload();
+            } else {
+                document.getElementById('error-msg').innerText = "НЕВЕРНЫЙ КОД ДОСТУПА!";
+                currentInput = "";
+                document.getElementById('code-display').innerText = "";
+            }
+        }
+    </script>
+</body>
+</html>
